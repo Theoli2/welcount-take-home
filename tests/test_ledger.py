@@ -84,6 +84,7 @@ def test_fr3_settlement_replaces_pending(client):
     assert response.json()["duplicate"] is False
     assert figures(client) == (6500, 6500)
 
+
 def test_settlement_without_pending_refused(client):
     post(client, 10000, reference="in")
 
@@ -94,3 +95,17 @@ def test_settlement_without_pending_refused(client):
     assert figures(client) == (10000, 10000)
     transactions = client.get("/api/account").json()["transactions"]
     assert len(transactions) == 1
+
+
+def test_q1_larger_settlement_accepted_then_blocks_payments(client):
+    post(client, 10000, reference="in")
+    post(client, -3000, type="card_pending", reference="A")
+
+    response1 = post(client, -12000, type="card_settled", reference="A")
+    
+    assert response1.status_code == 201
+    assert figures(client) == (-2000, -2000)
+
+    response2 = post(client, -1000, type="card_pending", reference="B")
+    assert response2.status_code == 409
+    assert figures(client) == (-2000, -2000)
