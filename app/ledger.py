@@ -1,4 +1,5 @@
 import sqlite3
+from fastapi import HTTPException
 from typing import Any
 
 from app.models import TransactionIn
@@ -25,7 +26,20 @@ def get_account(conn: sqlite3.Connection) -> dict[str, Any]:
     }
 
 
+def euros(cents: int) -> str:
+    return f"€{cents / 100:.2f}"
+
+
 def record(conn: sqlite3.Connection, tx: TransactionIn) -> dict[str, Any]:
+    available = get_account(conn)["available_cents"]
+    if tx.amount_cents < 0 and available + tx.amount_cents < 0:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"Payment refused: you have {euros(available)} available, this payment needs {euros(-tx.amount_cents)}"
+            ),
+        )
+
     cursor = conn.execute(
         "INSERT INTO transactions (account_id, reference, type, amount_cents, label) VALUES(?, ?, ?, ?, ?)",
         (ACCOUNT_ID, tx.reference, tx.type, tx.amount_cents, tx.label),

@@ -20,3 +20,15 @@ def test_fr1_transfer_in_raises_both_figures(client):
 
     assert response.status_code == 201
     assert figures(client) == (10000, 10000)
+
+
+def test_fr8_payment_refused_when_available_would_go_below_zero(client):
+    post(client, 10000, reference="in")
+
+    response = post(client, -15000, reference="out")
+
+    assert response.status_code == 409
+    assert response.json()["detail"].startswith("Payment refused")
+    assert figures(client) == (10000, 10000)
+    transactions = client.get("/api/account").json()["transactions"]
+    assert len(transactions) == 1
