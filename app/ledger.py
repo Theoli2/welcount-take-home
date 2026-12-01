@@ -14,12 +14,16 @@ def get_account(conn: sqlite3.Connection) -> dict[str, Any]:
         (ACCOUNT_ID,),
     ).fetchall()
 
+    settled = {
+        row["reference"] for row in rows if row["type"] == "card_settled"
+    }
+
     balance = 0
     pending = 0
     for row in rows:
-        if row["type"] == "transfer":
+        if row["type"] in ("transfer", "card_settled"):
             balance += row["amount_cents"]
-        elif row["type"] == "card_pending":
+        elif row["type"] == "card_pending" and row["reference"] not in settled:
             pending += row["amount_cents"]
     return {
         "balance_cents": balance,
@@ -33,14 +37,21 @@ def euros(cents: int) -> str:
 
 
 def record(conn: sqlite3.Connection, tx: TransactionIn) -> dict[str, Any]:
+
     existing = conn.execute(
         "SELECT id, reference, type, amount_cents, label, received_at FROM transactions WHERE account_id = ? AND reference = ? AND type = ?",
         (ACCOUNT_ID, tx.reference, tx.type),
     ).fetchone()
+
     if existing is not None:
         return {"transaction": dict(existing), "duplicate": True}
     available = get_account(conn)["available_cents"]
-    if tx.amount_cents < 0 and available + tx.amount_cents < 0:
+
+    if (
+        tx.type != "card_settled"
+        and tx.amount_cents < 0
+        and available + tx.amount_cents < 0
+    ):
         raise HTTPException(
             status_code=409,
             detail=(
