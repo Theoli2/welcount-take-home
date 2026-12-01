@@ -6,7 +6,7 @@ from typing import Any
 from fastapi import Depends, FastAPI
 
 from app import db, ledger
-
+from app.models import TransactionIn
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
@@ -27,3 +27,11 @@ def get_account(
     conn: sqlite3.Connection = Depends(db.get_db),
 ) -> dict[str, Any]:
     return ledger.get_account(conn)
+
+
+@app.post("/api/transactions", status_code=201) 
+def post_transaction(
+    tx: TransactionIn,
+    conn: sqlite3.Connection = Depends(db.get_db),
+) -> dict[str, Any]:
+    return ledger.record(conn, tx)
