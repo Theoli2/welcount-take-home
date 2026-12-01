@@ -10,7 +10,7 @@ ACCOUNT_ID = 1
 
 def get_account(conn: sqlite3.Connection) -> dict[str, Any]:
     rows = conn.execute(
-        "SELECT id, reference, type, amount_cents, label, received_at FROM transactions WHERE account_id = ? ORDER BY id",
+        "SELECT id, reference, type, amount_cents, label, received_at FROM transactions WHERE account_id = ? ORDER BY id DESC",
         (ACCOUNT_ID,),
     ).fetchall()
 
@@ -20,15 +20,20 @@ def get_account(conn: sqlite3.Connection) -> dict[str, Any]:
 
     balance = 0
     pending = 0
+    transactions = []
     for row in rows:
+        if row["type"] == "card_pending" and row["reference"] in settled:
+            continue
         if row["type"] in ("transfer", "card_settled"):
             balance += row["amount_cents"]
-        elif row["type"] == "card_pending" and row["reference"] not in settled:
+        else:
             pending += row["amount_cents"]
+        status = "pending" if row["type"] == "card_pending" else "booked"
+        transactions.append({**dict(row), "status": status})
     return {
         "balance_cents": balance,
         "available_cents": balance + pending,
-        "transactions": [dict(row) for row in rows],
+        "transactions": transactions,
     }
 
 

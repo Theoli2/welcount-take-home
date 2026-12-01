@@ -109,3 +109,18 @@ def test_q1_larger_settlement_accepted_then_blocks_payments(client):
     response2 = post(client, -1000, type="card_pending", reference="B")
     assert response2.status_code == 409
     assert figures(client) == (-2000, -2000)
+
+
+def test_list_newest_first_with_pending_status(client):
+    post(client, 10000, reference="in")
+    post(client, -3000, type="card_pending", reference="A")
+    post(client, -2000, type="card_pending", reference="B")
+    post(client, -3500, type="card_settled", reference="A")
+
+    transactions = client.get("/api/account").json()["transactions"]
+
+    assert [(t["reference"], t["type"], t["status"]) for t in transactions] == [
+        ("A", "card_settled", "booked"),
+        ("B", "card_pending", "pending"),
+        ("in", "transfer", "booked"),
+    ]
