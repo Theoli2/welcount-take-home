@@ -15,13 +15,15 @@ def get_account(conn: sqlite3.Connection) -> dict[str, Any]:
     ).fetchall()
 
     balance = 0
+    pending = 0
     for row in rows:
         if row["type"] == "transfer":
             balance += row["amount_cents"]
-
+        elif row["type"] == "card_pending":
+            pending += row["amount_cents"]
     return {
         "balance_cents": balance,
-        "available_cents": balance,
+        "available_cents": balance + pending,
         "transactions": [dict(row) for row in rows],
     }
 
