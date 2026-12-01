@@ -62,3 +62,10 @@ def test_fr2_refusal_uses_available_not_balance(client):
     assert response.status_code == 409
     assert figures(client) == (10000, 2000)
 
+def test_duplicate_checked_before_funds(client):
+    post(client, 10000, reference="in")
+    post(client, -8000, reference="out")
+
+    response = post(client, -8000, reference="out")
+    assert response.status_code == 200
+    assert figures(client) == (2000, 2000)
