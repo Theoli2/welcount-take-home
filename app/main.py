@@ -3,7 +3,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Response
 
 from app import db, ledger
 from app.models import TransactionIn
@@ -32,6 +32,10 @@ def get_account(
 @app.post("/api/transactions", status_code=201) 
 def post_transaction(
     tx: TransactionIn,
+    response: Response,
     conn: sqlite3.Connection = Depends(db.get_db),
 ) -> dict[str, Any]:
-    return ledger.record(conn, tx)
+    result = ledger.record(conn, tx)
+    if result["duplicate"]:
+        response.status_code = 200
+    return result

@@ -31,6 +31,12 @@ def euros(cents: int) -> str:
 
 
 def record(conn: sqlite3.Connection, tx: TransactionIn) -> dict[str, Any]:
+    existing = conn.execute(
+        "SELECT id, reference, type, amount_cents, label, received_at FROM transactions WHERE account_id = ? AND reference = ? AND type = ?",
+        (ACCOUNT_ID, tx.reference, tx.type),
+    ).fetchone()
+    if existing is not None:
+        return {"transaction": dict(existing), "duplicate": True}
     available = get_account(conn)["available_cents"]
     if tx.amount_cents < 0 and available + tx.amount_cents < 0:
         raise HTTPException(

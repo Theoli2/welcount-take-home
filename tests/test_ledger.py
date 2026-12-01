@@ -32,3 +32,15 @@ def test_fr8_payment_refused_when_available_would_go_below_zero(client):
     assert figures(client) == (10000, 10000)
     transactions = client.get("/api/account").json()["transactions"]
     assert len(transactions) == 1
+
+def test_fr9_same_message_twice_counted_once(client):
+    first = post(client, 10000, reference="in")
+    response = post(client, 10000, reference="in")
+
+    assert first.status_code == 201
+    assert response.status_code == 200
+    assert response.json()["duplicate"] is True
+    assert response.json()["transaction"] == first.json()["transaction"]
+    assert figures(client) == (10000, 10000)
+    transactions = client.get("/api/account").json()["transactions"]
+    assert len(transactions) == 1
