@@ -47,8 +47,18 @@ def test_fr9_same_message_twice_counted_once(client):
 
 def test_fr3_pending_lowers_available_only(client):
     post(client, 10000, reference="in")
-    
+
     response = post(client, -3000, type="card_pending", reference="A")
 
     assert response.status_code == 201
     assert figures(client) == (10000, 7000)
+
+def test_fr2_refusal_uses_available_not_balance(client):
+    post(client, 10000, reference="in")
+    post(client, -8000, type="card_pending", reference="A")
+
+    response = post(client, -5000, reference="out")
+
+    assert response.status_code == 409
+    assert figures(client) == (10000, 2000)
+
