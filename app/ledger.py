@@ -43,6 +43,19 @@ def record(conn: sqlite3.Connection, tx: TransactionIn) -> dict[str, Any]:
         (ACCOUNT_ID, tx.reference, tx.type),
     ).fetchone()
 
+    if tx.type == "card_settled":
+        pending = conn.execute(
+            "SELECT id FROM transactions WHERE account_id = ? AND reference = ? AND type = ?",
+            (ACCOUNT_ID, tx.reference, "card_pending"),
+        ).fetchone()
+        if pending is None:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    f"Settlement refused: no pending card payment with reference {tx.reference}."        
+                )
+            )
+
     if existing is not None:
         return {"transaction": dict(existing), "duplicate": True}
     available = get_account(conn)["available_cents"]
